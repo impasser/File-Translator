@@ -22,6 +22,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <button id="theme-toggle-btn" class="btn btn-secondary btn-sm" type="button">🌙 深色</button>
         <button id="open-login-btn" class="btn btn-sm" type="button">登入工作台</button>
         <button id="logout-btn" class="btn btn-secondary btn-sm hidden" type="button">登出</button>
       </div>
@@ -215,6 +216,10 @@
       </form>
     </div>
   </div>
+
+  {% if footer_text %}
+  <footer class="site-footer">{{ footer_text }}</footer>
+  {% endif %}
 
   <script src="/static/app.js"></script>
 </body>

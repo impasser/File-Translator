@@ -101,6 +101,7 @@ def index() -> Any:
         max_upload_mb=settings.max_upload_mb,
         price_per_million_chars=settings.price_per_million_chars,
         image_price_per_million_chars=settings.image_price_per_million_chars,
+        footer_text=settings.footer_text,
     )
 
 

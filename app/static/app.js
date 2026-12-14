@@ -1,6 +1,25 @@
 const bodyData = document.body.dataset;
 const CURRENCY = bodyData.currency || "$";
 
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  if (themeToggleBtn) {
+    themeToggleBtn.textContent = isDark ? "☀️ 亮色" : "🌙 深色";
+  }
+}
+
+applyTheme(localStorage.getItem("ft_theme") || "light");
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    localStorage.setItem("ft_theme", next);
+    applyTheme(next);
+  });
+}
+
 const landingView = document.getElementById("landing-view");
 const appView = document.getElementById("app-view");
 const loginModal = document.getElementById("login-modal");

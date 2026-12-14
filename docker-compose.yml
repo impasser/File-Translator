@@ -23,6 +23,7 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-change-me-strong-password}
       - SECRET_KEY=${SECRET_KEY:-change-me-to-a-random-32-byte-secret}
       - DB_PATH=${DB_PATH:-/app/data/app.db}
+      - FOOTER_TEXT=${FOOTER_TEXT:-}
     volumes:
       - file_translator_data:/app/data
 
