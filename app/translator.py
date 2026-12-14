@@ -219,12 +219,16 @@ def execute_translation_task(
             api_version = settings.document_translation_image_api_version
             task["status_log"].append(f" -> 已啟用圖片文字翻譯，使用預覽版 API: {api_version}")
 
+        source_obj: dict[str, Any] = {"sourceUrl": source_sas_url}
+        if source_language and source_language.lower() != "auto":
+            source_obj["language"] = source_language
+
         submit_url = f"{settings.translation_endpoint}/translator/document/batches?api-version={api_version}"
         payload: dict[str, Any] = {
             "inputs": [
                 {
                     "storageType": "File",
-                    "source": {"sourceUrl": source_sas_url, "language": source_language},
+                    "source": source_obj,
                     "targets": [{"targetUrl": target_url_with_blob, "language": target_language}],
                 }
             ]
