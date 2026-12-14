@@ -1,14 +1,33 @@
 services:
   file-translator:
-    build: .
+    image: ghcr.io/impasser/file-translator:latest
     container_name: file-translator
     restart: unless-stopped
     ports:
       - "8000:8000"
-    env_file:
-      - .env
+    environment:
+      - PORT=${PORT:-8000}
+      - TRANSLATION_ENDPOINT=${TRANSLATION_ENDPOINT:-}
+      - TRANSLATION_KEY=${TRANSLATION_KEY:-}
+      - TRANSLATION_REGION=${TRANSLATION_REGION:-}
+      - STORAGE_CONNECTION_STRING=${STORAGE_CONNECTION_STRING:-}
+      - SOURCE_CONTAINER_NAME=${SOURCE_CONTAINER_NAME:-file}
+      - TARGET_CONTAINER_NAME=${TARGET_CONTAINER_NAME:-fileok}
+      - CURRENCY_SYMBOL=${CURRENCY_SYMBOL:-$}
+      - PRICE_PER_MILLION_CHARS=${PRICE_PER_MILLION_CHARS:-15.0}
+      - IMAGE_PRICE_PER_MILLION_CHARS=${IMAGE_PRICE_PER_MILLION_CHARS:-15.0}
+      - DEFAULT_QUOTA_TYPE=${DEFAULT_QUOTA_TYPE:-monthly}
+      - DEFAULT_QUOTA_AMOUNT=${DEFAULT_QUOTA_AMOUNT:-10.0}
+      - ADMIN_PATH=${ADMIN_PATH:-admin}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-change-me-strong-password}
+      - SECRET_KEY=${SECRET_KEY:-change-me-to-a-random-32-byte-secret}
+      - DB_PATH=${DB_PATH:-/app/data/app.db}
     volumes:
-      - ./data:/app/data
+      - file_translator_data:/app/data
+
+volumes:
+  file_translator_data:
 
 networks:
   default:
