@@ -1,0 +1,16 @@
+services:
+  file-translator:
+    build: .
+    container_name: file-translator
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+
+networks:
+  default:
+    external: true
+    name: ${DOCKER_NETWORK:-my_existing_network}

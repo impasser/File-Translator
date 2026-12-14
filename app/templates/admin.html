@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理後台 · File Translator</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-admin-path="{{ admin_path }}" data-currency="{{ currency_symbol }}">
+  <div id="admin-login-view" class="container narrow">
+    <div class="card">
+      <div class="eyebrow"><span class="pulse-dot"></span><span>ADMIN CONSOLE</span></div>
+      <h1>管理後台登入</h1>
+      <p class="muted">請輸入系統管理員帳號與密碼。</p>
+      <div id="admin-login-error" class="alert alert-err hidden"></div>
+      <form id="admin-login-form">
+        <label for="adm-username">管理員帳號</label>
+        <input id="adm-username" type="text" autocomplete="username" required>
+        <label for="adm-password">管理員密碼</label>
+        <input id="adm-password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-block" type="submit" style="margin-top: 16px;">登入後台</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-app-view" class="container hidden">
+    <div class="top-bar" style="padding: 10px 0 22px;">
+      <div class="brand">
+        <div class="brand-icon">AD</div>
+        <div>
+          <div>File Translator 管理後台</div>
+          <div id="admin-info" class="muted" style="font-size: 0.78rem;"></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a href="/" class="btn btn-secondary btn-sm">前往前台首頁</a>
+        <button id="admin-logout-btn" class="btn btn-secondary btn-sm" type="button">登出</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="users" type="button">使用者與額度</button>
+      <button class="tab-btn" data-tab="usage" type="button">翻譯用量與 IP 紀錄</button>
+      <button class="tab-btn" data-tab="logins" type="button">登入紀錄</button>
+      <button class="tab-btn" data-tab="system" type="button">系統診斷與維護</button>
+    </div>
+
+    <!-- Tab 1: 使用者與額度 -->
+    <div id="tab-users" class="tab-panel">
+      <div class="card">
+        <h3>新增使用者</h3>
+        <div id="user-msg" class="alert hidden"></div>
+        <form id="create-user-form">
+          <div class="grid-3">
+            <div>
+              <label for="new-username">帳號</label>
+              <input id="new-username" type="text" required placeholder="例如：alice">
+            </div>
+            <div>
+              <label for="new-display">顯示名稱</label>
+              <input id="new-display" type="text" placeholder="例如：Alice Wang">
+            </div>
+            <div>
+              <label for="new-password">密碼（至少 4 碼）</label>
+              <input id="new-password" type="password" required minlength="4">
+            </div>
+            <div>
+              <label for="new-quota-type">額度計算方式</label>
+              <select id="new-quota-type">
+                <option value="monthly" {% if default_quota_type == 'monthly' %}selected{% endif %}>每月額度 (每月重置)</option>
+                <option value="total" {% if default_quota_type == 'total' %}selected{% endif %}>總額度 (不重置)</option>
+              </select>
+            </div>
+            <div>
+              <label for="new-quota-limit">額度上限 ({{ currency_symbol }})</label>
+              <input id="new-quota-limit" type="number" step="0.01" min="0" value="{{ default_quota_amount }}" required>
+            </div>
+          </div>
+          <button class="btn" type="submit" style="margin-top: 16px;">建立使用者</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>使用者列表</h3>
+          <button id="refresh-users-btn" class="btn btn-secondary btn-sm" type="button">重新整理</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>帳號 / 名稱</th>
+                <th>額度模式</th>
+                <th>已用 / 上限</th>
+                <th>剩餘額度</th>
+                <th>成功次數 / 字元</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 用量紀錄 -->
+    <div id="tab-usage" class="tab-panel hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <h3>翻譯用量與 IP 稽核紀錄</h3>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input id="usage-filter-user" type="text" placeholder="依帳號搜尋..." style="width: 180px;">
+            <button id="refresh-usage-btn" class="btn btn-secondary btn-sm" type="button">查詢</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>使用者</th>
+                <th>檔案名稱</th>
+                <th>語言 / 模式</th>
+                <th>計費字元</th>
+                <th>預估金額</th>
+                <th>來源 IP</th>
+                <th>狀態</th>
+              </tr>
+            </thead>
+            <tbody id="usage-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: 登入紀錄 -->
+    <div id="tab-logins" class="tab-panel hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>使用者登入紀錄</h3>
+          <button id="refresh-logins-btn" class="btn btn-secondary btn-sm" type="button">重新整理</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>帳號</th>
+                <th>IP 位址</th>
+                <th>結果</th>
+                <th>原因</th>
+                <th>裝置資訊</th>
+              </tr>
+            </thead>
+            <tbody id="logins-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: 系統診斷與維護 -->
+    <div id="tab-system" class="tab-panel hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>Azure 環境診斷</h3>
+          <button id="run-diag-btn" class="btn btn-secondary btn-sm" type="button">重新檢查</button>
+        </div>
+        <div id="diag-list" class="grid-2" style="margin-top: 14px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>紀錄與暫存維護</h3>
+        <p class="muted">手動清理超過保留天數的紀錄，並刪除超過 24 小時的本地下載暫存檔。</p>
+        <div id="cleanup-msg" class="alert hidden"></div>
+        <button id="cleanup-btn" class="btn btn-danger" type="button">執行清理</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編輯使用者彈窗 -->
+  <div id="edit-modal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0;">編輯使用者：<span id="edit-username-label"></span></h3>
+        <button id="close-edit-btn" class="btn btn-secondary btn-sm" type="button">✕</button>
+      </div>
+      <form id="edit-user-form">
+        <input id="edit-user-id" type="hidden">
+        <label for="edit-display">顯示名稱</label>
+        <input id="edit-display" type="text">
+        <label for="edit-quota-type">額度模式</label>
+        <select id="edit-quota-type">
+          <option value="monthly">每月額度</option>
+          <option value="total">總額度</option>
+        </select>
+        <label for="edit-quota-limit">額度上限 ({{ currency_symbol }})</label>
+        <input id="edit-quota-limit" type="number" step="0.01" min="0" required>
+        <label for="edit-password">重設密碼（留空則不修改）</label>
+        <input id="edit-password" type="password" minlength="4" placeholder="選填">
+        <label for="edit-active">帳號狀態</label>
+        <select id="edit-active">
+          <option value="1">啟用</option>
+          <option value="0">停用</option>
+        </select>
+        <button class="btn btn-block" type="submit" style="margin-top: 16px;">儲存變更</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+data/
+uploads/
+downloads/
+__pycache__/
+*.pyc
+*.db
+*.zip
+tests/

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 文件翻譯工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body
+  data-currency="{{ currency_symbol }}"
+  data-max-mb="{{ max_upload_mb }}"
+  data-price="{{ price_per_million_chars }}"
+  data-image-price="{{ image_price_per_million_chars }}"
+>
+  <div class="top-bar-wrap">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">FT</div>
+        <div>
+          <div>AI 文件翻譯工作台</div>
+          <div id="user-greeting" class="muted hidden" style="font-size: 0.78rem;"></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="open-login-btn" class="btn btn-sm" type="button">登入工作台</button>
+        <button id="logout-btn" class="btn btn-secondary btn-sm hidden" type="button">登出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公開首頁 (未登入) -->
+  <div id="landing-view" class="container">
+    <section class="card hero-card">
+      <div class="eyebrow">
+        <span class="pulse-dot"></span>
+        <span>AZURE DOCUMENT TRANSLATION · ASYNC ENGINE</span>
+      </div>
+      <h1 class="hero-title">保留原始排版的多語文件智慧翻譯</h1>
+      <p class="hero-sub">
+        支援 Word、Excel、PowerPoint、PDF 等格式非同步批次翻譯，完整保留圖表與版面結構；
+        採用獨立任務隔離空間與即時字元計費額度控管，安全、精準且支援高併發。
+      </p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <button id="hero-login-btn" class="btn" type="button">登入開始翻譯 →</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="feature-tile">
+          <div class="tag">01 / LAYOUT</div>
+          <h3>完整保留版面</h3>
+          <p>直接對文件結構進行翻譯，輸出後不跑版，省去重新排版時間。</p>
+        </div>
+        <div class="feature-tile">
+          <div class="tag">02 / OCR + DOCX</div>
+          <h3>圖片文字翻譯</h3>
+          <p>可針對 .docx 文件內嵌圖片中的文字進行辨識與翻譯。</p>
+        </div>
+        <div class="feature-tile">
+          <div class="tag">03 / ISOLATION</div>
+          <h3>任務隔離不撞檔</h3>
+          <p>每個任務使用獨立 UUID 隔離暫存與 Blob 路徑，多人同時上傳同名檔案也安全。</p>
+        </div>
+        <div class="feature-tile">
+          <div class="tag">04 / METERING</div>
+          <h3>即時用量與額度</h3>
+          <p>翻譯完成立即回傳實際計費字元數與預估金額，並自動扣除個人額度。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 使用者工作台 (已登入) -->
+  <div id="app-view" class="container hidden">
+    <!-- 額度面板 -->
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+        <div>
+          <div class="muted" id="quota-period-label">額度狀態</div>
+          <h2 style="margin: 4px 0 0; font-size: 1.65rem;">
+            <span id="quota-remaining" class="mono">--</span>
+            <span class="muted" style="font-size: 0.92rem; font-weight: 500;">剩餘可用</span>
+          </h2>
+        </div>
+        <div style="text-align: right;">
+          <span id="quota-type-badge" class="badge">每月額度</span>
+          <div class="muted mono" style="margin-top: 6px;">
+            已用 <span id="quota-used">--</span> / 上限 <span id="quota-limit">--</span>
+          </div>
+        </div>
+      </div>
+      <div class="quota-bar-wrap">
+        <div id="quota-bar-fill" class="quota-bar-fill" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- 上傳與翻譯表單 -->
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div>
+          <h2>建立翻譯任務</h2>
+          <div class="muted">單檔上限 {{ max_upload_mb }} MB · 費率約 {{ currency_symbol }}{{ price_per_million_chars }} / 百萬字元</div>
+        </div>
+        <span id="status-chip" class="badge">待命中</span>
+      </div>
+
+      <form id="translate-form">
+        <label>選擇或拖曳文件檔案</label>
+        <div id="drop-zone" class="drop-zone">
+          <input id="file-input" name="file" type="file" required>
+          <div id="drop-zone-title" style="font-weight: 600;">點擊選擇檔案，或將文件拖曳到此處</div>
+          <div id="drop-zone-sub" class="muted" style="margin-top: 4px;">支援 .docx, .xlsx, .pptx, .pdf, .html, .txt 等格式</div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="source_language">來源語言</label>
+            <select id="source_language" name="source_language" required>
+              <option value="auto" selected>自動偵測 (Auto)</option>
+              <option value="zh-Hant">繁體中文 (zh-Hant)</option>
+              <option value="zh-Hans">簡體中文 (zh-Hans)</option>
+              <option value="en">英文 (en)</option>
+              <option value="ja">日文 (ja)</option>
+              <option value="ko">韓文 (ko)</option>
+              <option value="fr">法文 (fr)</option>
+              <option value="de">德文 (de)</option>
+              <option value="es">西班牙文 (es)</option>
+            </select>
+          </div>
+          <div>
+            <label for="target_language">目標語言</label>
+            <select id="target_language" name="target_language" required>
+              <option value="zh-Hant" selected>繁體中文 (zh-Hant)</option>
+              <option value="zh-Hans">簡體中文 (zh-Hans)</option>
+              <option value="en">英文 (en)</option>
+              <option value="ja">日文 (ja)</option>
+              <option value="ko">韓文 (ko)</option>
+              <option value="fr">法文 (fr)</option>
+              <option value="de">德文 (de)</option>
+              <option value="es">西班牙文 (es)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-card" for="translate_images">
+          <input id="translate_images" name="translate_images" type="checkbox" disabled>
+          <div>
+            <div style="font-weight: 600; color: var(--text-primary);">翻譯 Word 文件中的圖片文字</div>
+            <div id="image-checkbox-hint" class="muted">僅支援 .docx 文件；啟用時將呼叫多服務預覽版 API。</div>
+          </div>
+        </label>
+
+        <button id="submit-btn" class="btn btn-block" type="submit">
+          <span id="submit-spinner" class="spinner hidden"></span>
+          <span id="submit-label">開始非同步翻譯</span>
+        </button>
+      </form>
+
+      <div id="result-box" class="alert alert-ok hidden" style="margin-top: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <div style="font-weight: 700;">翻譯已完成！</div>
+            <div id="result-usage-text" class="mono" style="font-size: 0.86rem; margin-top: 4px;"></div>
+          </div>
+          <a id="download-link" class="btn btn-sm" href="#">下載翻譯結果</a>
+        </div>
+      </div>
+
+      <div id="error-box" class="alert alert-err hidden" style="margin-top: 18px;"></div>
+
+      <label style="margin-top: 18px;">即時處理日誌</label>
+      <div id="status-log" class="terminal-log">等待建立翻譯任務...</div>
+    </section>
+
+    <!-- 個人歷史紀錄 -->
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3>最近翻譯紀錄</h3>
+        <button id="refresh-history-btn" class="btn btn-secondary btn-sm" type="button">重新整理</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th>
+              <th>檔案</th>
+              <th>語言</th>
+              <th>計費字元</th>
+              <th>預估金額</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="6" class="muted">尚無紀錄</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 登入彈窗 -->
+  <div id="login-modal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0;">使用者登入</h2>
+        <button id="close-login-btn" class="btn btn-secondary btn-sm" type="button">✕</button>
+      </div>
+      <p class="muted" style="margin: 6px 0 12px;">請輸入管理員配發的帳號與密碼。</p>
+      <div id="login-error" class="alert alert-err hidden"></div>
+      <form id="login-form">
+        <label for="login-username">帳號</label>
+        <input id="login-username" type="text" autocomplete="username" required>
+        <label for="login-password">密碼</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-block" type="submit" style="margin-top: 16px;">登入</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
